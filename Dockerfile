@@ -1,16 +1,17 @@
-FROM --platform=$BUILDPLATFORM golang:1.25-alpine3.21 AS builder
-
-ARG TARGETOS
-ARG TARGETARCH
+FROM python:3.11-slim
 
 WORKDIR /app
+ENV PYTHONUNBUFFERED=1
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl git procps \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY testing.txt .
+RUN pip install --no-cache-dir -r testing.txt
+
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
-    go build -o /app/worker -ldflags="-w -s" .
+EXPOSE 8000
 
-FROM scratch
-COPY --from=builder /app/worker /app/worker
-
-EXPOSE ${PORT}
-ENTRYPOINT ["/app/worker"]
+CMD ["python3", "hub_agent.py", "--exec", "python3 test.py"]
